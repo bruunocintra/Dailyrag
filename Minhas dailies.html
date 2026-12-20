@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minhas dailies</title>
+<meta name="claude:search" content="Rastreador pessoal de quests diárias e semanais para Ragnarok Online, com uma grade de checkboxes por personagem. A pessoa cadastra os próprios personagens e quests, marca o que já fez e tudo zera sozinho no horário de reset. Visual azul-noite com dourado, parecido com um checklist de dailies ou planilha de tarefas de MMORPG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eaf1ff,#0e1433);--card:light-dark(#fff,#18204a);--line:light-dark(#cfdaf3,#2a3466);--ink:light-dark(#141a3a,#eef2ff);--mute:light-dark(#56608a,#a7b0d8);--gold:#f2b705;--gold-ink:#5a4200;--pink:light-dark(#d94a73,#ff7fa0);--ok:light-dark(#1f8a5b,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#0b1030;color:#eef2ff;padding:28px 0 22px;border-bottom:4px solid var(--gold)}
+header .wrap{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,48px);color:var(--gold)}
+header p{margin:6px 0 0;color:#b9c2ea}
+.timers{display:flex;gap:12px;flex-wrap:wrap}
+.timer{background:#18204a;border:1px solid #2a3466;border-radius:14px;padding:10px 16px}
+.timer b{display:block;font-size:26px;font-variant-numeric:tabular-nums;color:#fff}
+.timer span{font-size:13px;color:#b9c2ea}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Minhas dailies</h1>
+      <p>Marque o que já fez em cada personagem. Zera sozinho no horário de reset.</p>
+    </div>
+    <div class="timers">
+      <div class="timer"><span>Reset diário em</span><b id="tD">--:--:--</b></div>
+      <div class="timer"><span>Reset semanal em</span><b id="tW">--</b></div>
+      <div class="timer"><span>Feito hoje</span><b id="tP">0%</b></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 0 12px}
+.bar input[type=search]{flex:1 1 220px;width:auto}
+.bar label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600}
+.bar label input{width:22px;min-height:22px;accent-color:var(--gold)}
+.grid{background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+th:first-child,td:first-child{text-align:start;min-width:220px}
+thead th{font-size:14px;position:relative}
+.ch{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px}
+.ch b{font-size:15px}
+.ch small{color:var(--mute);font-size:13px}
+.meter{width:72px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold)}
+.xs{min-height:32px;padding:0 8px;font-size:13px;border-radius:8px}
+.cat td{background:light-dark(#dfe8fb,#121a40);text-align:start}
+.cat button{border:0;background:none;min-height:40px;padding:0;font-family:Cinzel,serif;font-size:17px;font-weight:700;display:flex;gap:10px;align-items:center}
+.cat em{font-style:normal;font-family:"Nunito Sans",sans-serif;font-size:13px;color:var(--mute);font-weight:600}
+.q{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.q .n{font-weight:600}
+.tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--pink);color:#fff;margin-inline-start:6px}
+.act{display:flex;gap:4px;flex:none}
+.box{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;padding:0;font-size:22px;line-height:1;color:var(--gold-ink)}
+.box[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
+.box[aria-pressed=true]::after{content:"✓";font-weight:800}
+tr.done .n{color:var(--mute);text-decoration:line-through}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute);margin:8px 2px 0}
+</style>
+<main class="wrap">
+  <div class="bar">
+    <input type="search" id="find" placeholder="Buscar quest" aria-label="Buscar quest">
+    <label><input type="checkbox" id="hideDone"> Esconder concluídas</label>
+    <button id="markAll" type="button">Marcar visíveis do personagem…</button>
+  </div>
+  <div class="grid scroll"><table id="tbl"></table></div>
+  <p class="sample" id="sampleNote">Os personagens e quests de exemplo estão aí só pra mostrar como funciona. Apague e cadastre os seus.</p>
+</main>
+
+<style>
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;padding:24px 0 40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2{font-size:20px;margin-bottom:12px}
+.panel form{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);display:grid;gap:4px}
+.pri{background:var(--gold);border-color:var(--gold);color:#241a00}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+textarea{width:100%;min-height:96px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;font:13px/1.4 ui-monospace,monospace;padding:10px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1030;color:#fff;border:1px solid var(--gold);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+#toast button{background:var(--gold);color:#241a00;border:0}
+</style>
+<section class="wrap panels">
+  <div class="panel">
+    <h2 id="qTitle">Nova quest</h2>
+    <form id="qForm">
+      <label class="lbl">Nome<input id="qName" required placeholder="Ex.: Sociedade de Monstros"></label>
+      <div class="row">
+        <label class="lbl">Categoria<input id="qCat" list="cats" placeholder="Ex.: Grupo do Éden"></label>
+        <label class="lbl">Frequência<select id="qFreq"><option value="d">Diária</option><option value="w">Semanal</option></select></label>
+      </div>
+      <label class="lbl">Personagens que fazem<select id="qWho"><option value="">Todos</option></select></label>
+      <datalist id="cats"></datalist>
+      <div class="btns"><button class="pri" type="submit" id="qSave">Adicionar quest</button><button type="button" id="qCancel" hidden>Cancelar edição</button></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Personagens</h2>
+    <form id="cForm">
+      <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input id="cName" required placeholder="Nome do personagem" aria-label="Nome do personagem"><button class="pri" type="submit">Adicionar</button></div>
+    </form>
+    <p class="hint" style="margin-top:10px">Clique no nome de um personagem no topo da grade para renomear. O × remove.</p>
+    <h2 style="margin-top:20px">Horário de reset</h2>
+    <div class="row">
+      <label class="lbl">Diário (horário de Brasília)<select id="hour"></select></label>
+      <label class="lbl">Dia do semanal<select id="wday"><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></label>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Backup</h2>
+    <p class="hint">O progresso fica salvo neste navegador. Pra levar pra outro aparelho, copie o texto abaixo e cole lá em Importar.</p>
+    <textarea id="io" aria-label="Dados para copiar ou colar"></textarea>
+    <div class="btns" style="margin-top:8px"><button type="button" id="exp">Copiar dados</button><button type="button" id="imp">Importar o que colei</button><button type="button" id="wipe">Começar do zero</button></div>
+  </div>
+</section>
+<div id="toast" role="status"><span id="tMsg"></span><button type="button" id="undo">Desfazer</button></div>
+
+<script>
+{
+const KEY='dailies-v1', H=3*3600e3, DAY=864e5;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+function sample(){
+  const a=uid(),b=uid();
+  return {sample:true,chars:[{id:a,name:'Main'},{id:b,name:'Alt'}],
+  quests:[
+    {id:uid(),name:'Quadro de missões do Éden',cat:'Grupo do Éden',freq:'d'},
+    {id:uid(),name:'Sociedade de Monstros',cat:'Sociedade de Monstros',freq:'d'},
+    {id:uid(),name:'Caverna Ilusional',cat:'Cavernas Ilusionais',freq:'d'},
+    {id:uid(),name:'Instância favorita',cat:'Instâncias',freq:'d'},
+    {id:uid(),name:'Instância longa',cat:'Instâncias',freq:'w',who:a},
+    {id:uid(),name:'Login do evento',cat:'Eventos',freq:'d'}],
+  checks:{},cfg:{hour:4,wday:1},closed:{}};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.chars))S=window.claude?.hot?.data?.chars?window.claude.hot.data:sample();
+S.cfg=S.cfg||{hour:4,wday:1};S.closed=S.closed||{};S.checks=S.checks||{};
+let editing=null,undoState=null,undoTimer;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>S);
+
+/* Brasília é UTC-3 fixo desde 2019 */
+function lastDaily(now=Date.now()){
+  const b=new Date(now-H);let t=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate(),S.cfg.hour)+H;
+  if(t>now)t-=DAY;return t;
+}
+function lastWeekly(now=Date.now()){
+  let t=lastDaily(now);for(let i=0;i<7&&new Date(t-H).getUTCDay()!=S.cfg.wday;i++)t-=DAY;return t;
+}
+const since=q=>q.freq=='w'?lastWeekly():lastDaily();
+const done=(q,c)=>(S.checks[q.id+'|'+c.id]||0)>=since(q);
+const applies=(q,c)=>!q.who||q.who==c.id;
+
+function snapshotUndo(msg){
+  undoState=JSON.stringify(S);$('tMsg').textContent=msg;$('toast').style.display='flex';
+  clearTimeout(undoTimer);undoTimer=setTimeout(()=>{$('toast').style.display='none';undoState=null},7000);
+}
+
+function render(){
+  const term=$('find').value.trim().toLowerCase(),hide=$('hideDone').checked;
+  const cats=[...new Set(S.quests.map(q=>q.cat||'Sem categoria'))];
+  $('cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  $('qWho').innerHTML='<option value="">Todos</option>'+S.chars.map(c=>`<option value="${esc(c.id)}">Só ${esc(c.name)}</option>`).join('');
+  if(editing){const q=S.quests.find(x=>x.id==editing);if(q)$('qWho').value=q.who||''}
+  $('sampleNote').hidden=!S.sample;
+
+  let all=0,ok=0;
+  const per=S.chars.map(c=>{let n=0,d=0;S.quests.forEach(q=>{if(applies(q,c)){n++;if(done(q,c))d++}});all+=n;ok+=d;return [n,d]});
+  $('tP').textContent=all?Math.round(ok/all*100)+'%':'0%';
+
+  if(!S.chars.length||!S.quests.length){
+    $('tbl').innerHTML=`<tbody><tr><td class="empty">${!S.chars.length?'Cadastre um personagem':'Cadastre uma quest'} nos painéis abaixo pra começar.</td></tr></tbody>`;return;
+  }
+  let h='<thead><tr><th>Quest</th>'+S.chars.map((c,i)=>{const [n,d]=per[i];return `<th><div class="ch"><button class="xs" data-ren="${esc(c.id)}" title="Renomear"><b>${esc(c.name)}</b></button><small>${d}/${n}</small><div class="meter"><i style="width:${n?d/n*100:0}%"></i></div><button class="xs" data-delc="${esc(c.id)}" aria-label="Remover ${esc(c.name)}">×</button></div></th>`}).join('')+'</tr></thead><tbody>';
+  cats.forEach(cat=>{
+    let qs=S.quests.filter(q=>(q.cat||'Sem categoria')==cat);
+    const tot=qs.reduce((a,q)=>a+S.chars.filter(c=>applies(q,c)).length,0);
+    const fin=qs.reduce((a,q)=>a+S.chars.filter(c=>applies(q,c)&&done(q,c)).length,0);
+    if(term)qs=qs.filter(q=>q.name.toLowerCase().includes(term)||cat.toLowerCase().includes(term));
+    if(hide)qs=qs.filter(q=>S.chars.some(c=>applies(q,c)&&!done(q,c)));
+    if(!qs.length)return;
+    const closed=S.closed[cat];
+    h+=`<tr class="cat"><td colspan="${S.chars.length+1}"><button data-cat="${esc(cat)}" aria-expanded="${!closed}">${closed?'▸':'▾'} ${esc(cat)} <em>${fin}/${tot} feitas</em></button></td></tr>`;
+    if(closed)return;
+    qs.forEach(q=>{
+      const rowDone=S.chars.every(c=>!applies(q,c)||done(q,c));
+      h+=`<tr class="${rowDone?'done':''}"><td><div class="q"><span><span class="n">${esc(q.name)}</span>${q.freq=='w'?'<span class="tag">semanal</span>':''}</span><span class="act"><button class="xs" data-up="${esc(q.id)}" aria-label="Subir">↑</button><button class="xs" data-ed="${esc(q.id)}">Editar</button><button class="xs" data-del="${esc(q.id)}" aria-label="Apagar">×</button></span></div></td>`+
+      S.chars.map(c=>applies(q,c)?`<td><button class="box" data-q="${esc(q.id)}" data-c="${esc(c.id)}" aria-pressed="${done(q,c)}" aria-label="${esc(q.name)} em ${esc(c.name)}"></button></td>`:'<td aria-label="não se aplica" style="color:var(--mute)">·</td>').join('')+'</tr>';
+    });
+  });
+  $('tbl').innerHTML=h+'</tbody>';
+}
+
+function fmt(ms){const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60;const p=n=>String(n).padStart(2,'0');return d?`${d}d ${p(hh)}h${p(mm)}`:`${p(hh)}:${p(mm)}:${p(ss)}`}
+let lastBoundary=lastDaily();
+function tick(){
+  const now=Date.now();$('tD').textContent=fmt(lastDaily(now)+DAY-now);$('tW').textContent=fmt(lastWeekly(now)+7*DAY-now);
+  const b=lastDaily(now);if(b!=lastBoundary){lastBoundary=b;render()}
+}
+
+function drop(){if(S.sample){delete S.sample}}
+
+$('tbl').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.q){const k=t.dataset.q+'|'+t.dataset.c,q=S.quests.find(x=>x.id==t.dataset.q),c=S.chars.find(x=>x.id==t.dataset.c);
+    if(done(q,c))delete S.checks[k];else S.checks[k]=Date.now();save();render();return}
+  if(t.dataset.cat){S.closed[t.dataset.cat]=!S.closed[t.dataset.cat];save();render();return}
+  if(t.dataset.del){const q=S.quests.find(x=>x.id==t.dataset.del);snapshotUndo(`Quest "${q.name}" apagada`);S.quests=S.quests.filter(x=>x.id!=q.id);save();render();return}
+  if(t.dataset.delc){const c=S.chars.find(x=>x.id==t.dataset.delc);snapshotUndo(`${c.name} removido`);S.chars=S.chars.filter(x=>x.id!=c.id);S.quests.forEach(q=>{if(q.who==c.id)delete q.who});save();render();return}
+  if(t.dataset.up){const i=S.quests.findIndex(x=>x.id==t.dataset.up),cat=S.quests[i].cat;let j=i-1;while(j>=0&&S.quests[j].cat!=cat)j--;if(j>=0){[S.quests[i],S.quests[j]]=[S.quests[j],S.quests[i]];save();render()}return}
+  if(t.dataset.ed){const q=S.quests.find(x=>x.id==t.dataset.ed);editing=q.id;$('qName').value=q.name;$('qCat').value=q.cat||'';$('qFreq').value=q.freq;$('qWho').value=q.who||'';$('qTitle').textContent='Editar quest';$('qSave').textContent='Salvar';$('qCancel').hidden=false;$('qName').focus();return}
+  if(t.dataset.ren){const c=S.chars.find(x=>x.id==t.dataset.ren);const th=t.closest('.ch');th.innerHTML=`<input class="xs" value="${esc(c.name)}" aria-label="Novo nome" style="width:110px">`;const inp=th.querySelector('input');inp.focus();inp.select();
+    const fin=()=>{const v=inp.value.trim();if(v)c.name=v;save();render()};inp.addEventListener('blur',fin);inp.addEventListener('keydown',ev=>{if(ev.key=='Enter')inp.blur();if(ev.key=='Escape'){inp.value=c.name;inp.blur()}})}
+});
+
+function resetForm(){editing=null;$('qForm').reset();$('qTitle').textContent='Nova quest';$('qSave').textContent='Adicionar quest';$('qCancel').hidden=true}
+$('qForm').addEventListener('submit',e=>{e.preventDefault();const name=$('qName').value.trim();if(!name)return;
+  const data={name,cat:$('qCat').value.trim()||'Sem categoria',freq:$('qFreq').value};const who=$('qWho').value;
+  if(editing){const q=S.quests.find(x=>x.id==editing);Object.assign(q,data);if(who)q.who=who;else delete q.who}
+  else{const q={id:uid(),...data};if(who)q.who=who;S.quests.push(q)}
+  drop();save();resetForm();render()});
+$('qCancel').addEventListener('click',resetForm);
+$('cForm').addEventListener('submit',e=>{e.preventDefault();const n=$('cName').value.trim();if(!n)return;S.chars.push({id:uid(),name:n});drop();$('cName').value='';save();render()});
+
+$('hour').innerHTML=Array.from({length:24},(_,i)=>`<option value="${i}">${String(i).padStart(2,'0')}:00</option>`).join('');
+$('hour').value=S.cfg.hour;$('wday').value=S.cfg.wday;
+$('hour').addEventListener('change',e=>{S.cfg.hour=+e.target.value;lastBoundary=lastDaily();save();render();tick()});
+$('wday').addEventListener('change',e=>{S.cfg.wday=+e.target.value;save();render();tick()});
+
+$('find').addEventListener('input',render);$('hideDone').addEventListener('change',render);
+$('markAll').addEventListener('click',()=>{
+  if(!S.chars.length)return;
+  const names=S.chars.map(c=>c.name);const bar=$('markAll');
+  bar.outerHTML=`<span id="markAll" class="btns">${S.chars.map(c=>`<button type="button" class="xs" data-mk="${esc(c.id)}">Tudo em ${esc(c.name)}</button>`).join('')}</span>`;
+  $('markAll').addEventListener('click',ev=>{const b=ev.target.closest('[data-mk]');if(!b)return;const c=S.chars.find(x=>x.id==b.dataset.mk);
+    snapshotUndo(`Tudo marcado em ${c.name}`);const now=Date.now();S.quests.forEach(q=>{if(applies(q,c))S.checks[q.id+'|'+c.id]=now});save();render()});
+});
+$('undo').addEventListener('click',()=>{if(!undoState)return;S=JSON.parse(undoState);undoState=null;$('toast').style.display='none';save();render()});
+
+$('exp').addEventListener('click',async()=>{const txt=JSON.stringify(S);$('io').value=txt;try{await navigator.clipboard.writeText(txt);$('exp').textContent='Copiado'}catch(e){$('io').select();$('exp').textContent='Selecionado, copie com Ctrl+C'}setTimeout(()=>$('exp').textContent='Copiar dados',2500)});
+$('imp').addEventListener('click',()=>{try{const d=JSON.parse($('io').value);if(!Array.isArray(d.chars)||!Array.isArray(d.quests))throw 0;snapshotUndo('Dados importados');S=d;S.checks=S.checks||{};S.cfg=S.cfg||{hour:4,wday:1};S.closed=S.closed||{};$('hour').value=S.cfg.hour;$('wday').value=S.cfg.wday;save();render()}catch(e){$('imp').textContent='Texto inválido';setTimeout(()=>$('imp').textContent='Importar o que colei',2500)}});
+$('wipe').addEventListener('click',()=>{snapshotUndo('Tudo apagado');S={chars:[],quests:[],checks:{},cfg:S.cfg,closed:{}};resetForm();save();render()});
+
+render();tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
